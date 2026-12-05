@@ -379,5 +379,7 @@ def suggest_activities():
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "3000"))
-    app.run(host="127.0.0.1", port=port, debug=False)
+    is_cloud_run = bool(os.getenv("K_SERVICE"))
+    host = os.getenv("HOST", "0.0.0.0" if is_cloud_run else "127.0.0.1")
+    port = int(os.getenv("PORT", "8080" if is_cloud_run else "3000"))
+    app.run(host=host, port=port, debug=False)

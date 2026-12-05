@@ -1,6 +1,15 @@
 # Touch Grass 🌿
 
-A calm, mobile-friendly web app that helps people in Singapore swap scrolling for restorative offline activities — powered by the Gemini API (`gemini-4-hydrogen`).
+A modern, high-contrast mobile web app that helps people in Singapore swap scrolling for restorative offline activities — powered by **Gemini 4 (`gemini-4-hydrogen`)** and live on Google Cloud Run.
+
+- **Live Demo:** https://touch-grass-798725621828.asia-southeast1.run.app
+
+## Features
+
+- **Gemini 4 Activity Finder:** Pick your free time, SGD budget, Singapore area, interests, vibe/pace, company, and indoor/outdoor preference for 3 tailored offline picks (plus a curated Singapore offline fallback deck).
+- **Gamified Bento Dashboard:** Day streak, XP & levels, weekly goal bar, Mon–Sun check-in rings, and unlockable badges.
+- **Social Duels & Highlights:** Challenge friends with shareable `/c/<code>` links and download/share activity highlight cards.
+- **Evening Dark Mode, Push Notifications & Offline Sync:** Low-glare dark mode, daily goal browser notifications, Service Worker offline support, and cross-session Sync Codes.
 
 ## Setup & Run
 
