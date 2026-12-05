@@ -1,0 +1,15 @@
+# Environment variables (never commit API keys)
+.env
+.env.*
+!.env.example
+
+# Dependencies & virtual environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS & logs
+.DS_Store
+npm-debug.log*

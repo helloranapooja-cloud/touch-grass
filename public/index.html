@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#FAF7F2" />
+    <title>Touch Grass — Mindful Offline Moments in Singapore</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div class="brand-pill">
+          <span class="leaf-dot" aria-hidden="true">🌿</span>
+          <span>Singapore Offline Companion</span>
+        </div>
+        <h1>Touch Grass</h1>
+        <p class="subtitle">
+          Put your phone down for a little while. Tell us how your day looks, and we’ll find three calm, real-world things to do nearby.
+        </p>
+      </header>
+
+      <main class="main-stack">
+        <!-- Weekly Progress Tracker -->
+        <section class="card tracker-card" aria-labelledby="tracker-heading">
+          <div class="tracker-header">
+            <div>
+              <span class="eyebrow" id="week-label">This Week</span>
+              <h2 id="tracker-heading">Your Offline Moments</h2>
+            </div>
+            <div class="count-badge" aria-live="polite">
+              <span id="weekly-done-count">0</span>
+              <span class="count-unit">done</span>
+            </div>
+          </div>
+
+          <p class="tracker-encouragement" id="tracker-message">
+            Tick off an activity whenever you swap screen time for real life.
+          </p>
+
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="progress-bar-wrap">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-caption">
+            <span id="progress-goal-text">0 of 3 mindful breaks this week</span>
+          </div>
+
+          <ul class="tracker-list" id="tracker-list" aria-label="Tracked offline activities this week"></ul>
+        </section>
+
+        <!-- Preference Form Card -->
+        <form class="card form-card" id="activity-form" novalidate>
+          <h2>Find Something Offline</h2>
+
+          <!-- Free Time -->
+          <div class="field-group">
+            <label class="field-label">How much free time do you have?</label>
+            <div class="pill-grid" id="time-options" role="radiogroup" aria-label="Free time">
+              <button type="button" class="choice-pill" data-value="30 mins" aria-pressed="false">30 mins</button>
+              <button type="button" class="choice-pill active" data-value="1 hour" aria-pressed="true">1 hour</button>
+              <button type="button" class="choice-pill" data-value="3 hours" aria-pressed="false">3 hours</button>
+              <button type="button" class="choice-pill" data-value="Half day" aria-pressed="false">Half day</button>
+              <button type="button" class="choice-pill" data-value="Full day" aria-pressed="false">Full day</button>
+            </div>
+          </div>
+
+          <!-- Budget in SGD -->
+          <div class="field-group">
+            <label class="field-label" for="budget-input">Budget in SGD</label>
+            <div class="budget-input-wrap">
+              <span class="currency-prefix">S$</span>
+              <input
+                type="number"
+                id="budget-input"
+                name="budget"
+                min="0"
+                max="1000"
+                step="1"
+                inputmode="decimal"
+                value="15"
+                placeholder="15"
+                required
+              />
+            </div>
+            <div class="quick-budget-row" aria-label="Quick budget presets">
+              <button type="button" class="mini-pill" data-budget="0">Free ($0)</button>
+              <button type="button" class="mini-pill active" data-budget="15">$15</button>
+              <button type="button" class="mini-pill" data-budget="30">$30</button>
+              <button type="button" class="mini-pill" data-budget="60">$60</button>
+            </div>
+          </div>
+
+          <!-- Part of Singapore -->
+          <div class="field-group">
+            <label class="field-label">Which part of Singapore are you in?</label>
+            <div class="pill-grid" id="region-options" role="radiogroup" aria-label="Part of Singapore">
+              <button type="button" class="choice-pill active" data-value="Central" aria-pressed="true">Central</button>
+              <button type="button" class="choice-pill" data-value="North" aria-pressed="false">North</button>
+              <button type="button" class="choice-pill" data-value="South" aria-pressed="false">South</button>
+              <button type="button" class="choice-pill" data-value="East" aria-pressed="false">East</button>
+              <button type="button" class="choice-pill" data-value="West" aria-pressed="false">West</button>
+            </div>
+          </div>
+
+          <!-- Interests -->
+          <div class="field-group">
+            <div class="label-row">
+              <label class="field-label">Interests</label>
+              <span class="field-hint">Pick one or more</span>
+            </div>
+            <div class="pill-grid interests-grid" id="interest-options" role="group" aria-label="Interests">
+              <button type="button" class="choice-pill multi active" data-value="Nature" aria-pressed="true">🌱 Nature</button>
+              <button type="button" class="choice-pill multi active" data-value="Food" aria-pressed="true">🍜 Food</button>
+              <button type="button" class="choice-pill multi" data-value="Art" aria-pressed="false">🎨 Art</button>
+              <button type="button" class="choice-pill multi" data-value="Fitness" aria-pressed="false">🏃 Fitness</button>
+              <button type="button" class="choice-pill multi" data-value="Learning" aria-pressed="false">📚 Learning</button>
+              <button type="button" class="choice-pill multi" data-value="Social" aria-pressed="false">☕ Social</button>
+            </div>
+          </div>
+
+          <div class="form-error" id="form-error" role="alert" hidden></div>
+
+          <button type="submit" class="primary-btn" id="submit-btn">
+            <span class="btn-label">Suggest Offline Activities</span>
+          </button>
+        </form>
+
+        <!-- Loading State -->
+        <section class="card loading-card" id="loading-card" aria-live="polite" hidden>
+          <div class="breathing-orb" aria-hidden="true"></div>
+          <h3>Taking a slow breath…</h3>
+          <p>Finding 3 calm, screen-free spots around Singapore tailored to you.</p>
+        </section>
+
+        <!-- Suggested Activities Section -->
+        <section class="results-section" id="results-section" aria-labelledby="results-heading" hidden>
+          <div class="results-header">
+            <span class="eyebrow">Tailored for You</span>
+            <h2 id="results-heading">3 Ways to Touch Grass Today</h2>
+          </div>
+          <div class="activities-stack" id="activities-list"></div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <p>Made for slower afternoons in Singapore · Put your screen on Do Not Disturb 🌿</p>
+      </footer>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
