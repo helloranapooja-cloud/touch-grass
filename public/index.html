@@ -3,155 +3,544 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAF7F2" />
-    <title>Touch Grass — Mindful Offline Moments in Singapore</title>
+    <meta name="theme-color" content="#F8F9FA" id="theme-color-meta" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Touch Grass — Offline Mode for Singapore</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <div class="app-shell">
-      <header class="hero">
-        <div class="brand-pill">
-          <span class="leaf-dot" aria-hidden="true">🌿</span>
-          <span>Singapore Offline Companion</span>
+      <!-- Top App Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <div class="status-row">
+            <div class="location-tag">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span>SINGAPORE · OFFLINE MODE</span>
+            </div>
+            <span class="sync-pill" id="sync-status-pill" title="Offline data synchronization status">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="sync-status-text">Synced</span>
+            </span>
+          </div>
+          <h1>Touch Grass</h1>
         </div>
-        <h1>Touch Grass</h1>
-        <p class="subtitle">
-          Put your phone down for a little while. Tell us how your day looks, and we’ll find three calm, real-world things to do nearby.
-        </p>
+        <div class="top-bar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="notif-toggle-btn"
+            aria-label="Toggle daily goal push notifications"
+            title="Daily goal notifications"
+          >
+            <span id="notif-icon" aria-hidden="true">🔔</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            aria-label="Toggle dark mode"
+            title="Switch light or dark mode"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
       </header>
 
+      <!-- Incoming Shared Challenge Invite Banner -->
+      <section class="invite-banner" id="invite-banner" hidden aria-live="polite">
+        <div class="invite-copy">
+          <span class="bento-label lime-label">Friend Challenge Invite</span>
+          <h3 id="invite-title">You've been challenged!</h3>
+          <p id="invite-desc"></p>
+        </div>
+        <div class="invite-actions">
+          <button type="button" class="invite-accept-btn" id="invite-accept-btn">Accept (+25 XP)</button>
+          <button type="button" class="invite-dismiss-btn" id="invite-dismiss-btn">Dismiss</button>
+        </div>
+      </section>
+
       <main class="main-stack">
-        <!-- Weekly Progress Tracker -->
-        <section class="card tracker-card" aria-labelledby="tracker-heading">
-          <div class="tracker-header">
-            <div>
-              <span class="eyebrow" id="week-label">This Week</span>
-              <h2 id="tracker-heading">Your Offline Moments</h2>
+        <!-- Compact 1-Line Mobile Bar (Discover & Social, tap to expand Bento) -->
+        <button
+          type="button"
+          class="compact-bento-bar"
+          id="compact-bento-bar"
+          aria-expanded="false"
+          aria-controls="bento-dashboard"
+        >
+          <span class="compact-metrics">
+            <span class="compact-pill dark-pill" id="compact-streak">🔥 0d</span>
+            <span class="compact-pill lime-pill" id="compact-weekly">0 / 3 wk</span>
+            <span class="compact-pill violet-pill" id="compact-xp">0 XP</span>
+          </span>
+          <span class="compact-chevron" id="compact-chevron">Dashboard ▾</span>
+        </button>
+
+        <!-- Gamified Bento-Grid Progress Dashboard -->
+        <section class="bento-grid" id="bento-dashboard" aria-label="Gamified weekly offline progress" hidden>
+          <!-- Featured Obsidian Card: Day Streak & Daily Goal -->
+          <article class="bento-card bento-dark">
+            <div class="bento-top">
+              <span class="bento-label dark-label">Day Streak</span>
+              <span class="streak-icon" aria-hidden="true">🔥</span>
             </div>
-            <div class="count-badge" aria-live="polite">
-              <span id="weekly-done-count">0</span>
-              <span class="count-unit">done</span>
+            <div class="stat-row">
+              <span class="stat-number" id="streak-count">0</span>
+              <span class="stat-unit">days</span>
             </div>
-          </div>
+            <p class="bento-sub dark-sub" id="streak-caption">Complete 1 today to ignite</p>
+            <div class="daily-pill" id="daily-goal-pill">Today: 0 / 1</div>
+          </article>
 
-          <p class="tracker-encouragement" id="tracker-message">
-            Tick off an activity whenever you swap screen time for real life.
-          </p>
+          <!-- Soft Pastel Lavender Card: XP, Level & Weekly Done -->
+          <article class="bento-card bento-lavender">
+            <div class="bento-top">
+              <span class="bento-label lavender-label" id="level-badge">Lv.1 · Explorer</span>
+              <span class="lavender-pill" id="xp-badge">0 XP</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-number" id="weekly-done-count">0</span>
+              <span class="stat-unit" id="weekly-goal-denom">/ 3</span>
+            </div>
+            <p class="bento-sub lavender-sub" id="tracker-message">Swap a scroll for fresh air</p>
+            <div class="xp-mini-track" aria-label="Level XP progress">
+              <div class="xp-mini-fill" id="xp-mini-fill"></div>
+            </div>
+          </article>
 
-          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="progress-bar-wrap">
-            <div class="progress-fill" id="progress-fill"></div>
-          </div>
-          <div class="progress-caption">
-            <span id="progress-goal-text">0 of 3 mindful breaks this week</span>
-          </div>
+          <!-- Full-Width Bento Card: Weekly Goal, Mon–Sun Check-In Rings & Badges -->
+          <article class="bento-card bento-wide">
+            <div class="goal-header">
+              <div>
+                <span class="bento-label" id="week-label">Weekly Goal</span>
+                <p class="goal-subtitle" id="progress-goal-text">0 of 3 offline breaks completed</p>
+              </div>
+              <div class="goal-stepper" aria-label="Adjust weekly goal">
+                <button type="button" class="step-btn" id="goal-dec" aria-label="Decrease weekly goal">−</button>
+                <span class="step-value" id="goal-value">3</span>
+                <button type="button" class="step-btn" id="goal-inc" aria-label="Increase weekly goal">+</button>
+              </div>
+            </div>
 
-          <ul class="tracker-list" id="tracker-list" aria-label="Tracked offline activities this week"></ul>
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="3"
+              aria-valuenow="0"
+              id="progress-bar-wrap"
+            >
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+
+            <!-- Mon–Sun Circular Check-In Rings -->
+            <div class="rings-row" id="checkin-rings" aria-label="Monday to Sunday offline check-in rings"></div>
+
+            <!-- Motivation Milestone Badges -->
+            <div class="badges-strip" id="badges-strip" aria-label="Achievement badges"></div>
+          </article>
         </section>
 
-        <!-- Preference Form Card -->
-        <form class="card form-card" id="activity-form" novalidate>
-          <h2>Find Something Offline</h2>
-
-          <!-- Free Time -->
-          <div class="field-group">
-            <label class="field-label">How much free time do you have?</label>
-            <div class="pill-grid" id="time-options" role="radiogroup" aria-label="Free time">
-              <button type="button" class="choice-pill" data-value="30 mins" aria-pressed="false">30 mins</button>
-              <button type="button" class="choice-pill active" data-value="1 hour" aria-pressed="true">1 hour</button>
-              <button type="button" class="choice-pill" data-value="3 hours" aria-pressed="false">3 hours</button>
-              <button type="button" class="choice-pill" data-value="Half day" aria-pressed="false">Half day</button>
-              <button type="button" class="choice-pill" data-value="Full day" aria-pressed="false">Full day</button>
+        <!-- TAB 1: DISCOVER VIEW -->
+        <div id="view-discover" class="tab-view active">
+          <form class="surface-card form-card" id="activity-form" novalidate>
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Curate Your Break</span>
+                <h2>What’s the plan today?</h2>
+              </div>
+              <span class="ai-badge">Gemini 4</span>
             </div>
-          </div>
 
-          <!-- Budget in SGD -->
-          <div class="field-group">
-            <label class="field-label" for="budget-input">Budget in SGD</label>
-            <div class="budget-input-wrap">
-              <span class="currency-prefix">S$</span>
+            <!-- Free Time -->
+            <div class="field-group">
+              <label class="field-label">Free Time</label>
+              <div class="chip-row" id="time-options" role="radiogroup" aria-label="Free time">
+                <button type="button" class="filter-chip" data-value="30 mins" aria-pressed="false">30 mins</button>
+                <button type="button" class="filter-chip active" data-value="1 hour" aria-pressed="true">1 hour</button>
+                <button type="button" class="filter-chip" data-value="2-3 hours" aria-pressed="false">2–3 hours</button>
+                <button type="button" class="filter-chip" data-value="Half day" aria-pressed="false">Half day</button>
+                <button type="button" class="filter-chip" data-value="Full day" aria-pressed="false">Full day</button>
+              </div>
+            </div>
+
+            <!-- Budget in SGD -->
+            <div class="field-group">
+              <div class="label-row">
+                <label class="field-label" for="budget-input">Budget (SGD)</label>
+                <span class="field-hint">Tap a chip or type</span>
+              </div>
+              <div class="budget-bar">
+                <div class="budget-input-pill">
+                  <span class="currency-prefix">S$</span>
+                  <input
+                    type="number"
+                    id="budget-input"
+                    name="budget"
+                    min="0"
+                    max="1000"
+                    step="1"
+                    inputmode="decimal"
+                    value="15"
+                    placeholder="15"
+                    required
+                  />
+                </div>
+                <div class="quick-budget-chips" aria-label="Quick budget presets">
+                  <button type="button" class="filter-chip chip-lime-mode" data-budget="0">Free</button>
+                  <button type="button" class="filter-chip chip-lime-mode active" data-budget="15">$15</button>
+                  <button type="button" class="filter-chip chip-lime-mode" data-budget="30">$30</button>
+                  <button type="button" class="filter-chip chip-lime-mode" data-budget="60">$60</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Part of Singapore -->
+            <div class="field-group">
+              <label class="field-label">Part of Singapore</label>
+              <div class="chip-row" id="region-options" role="radiogroup" aria-label="Part of Singapore">
+                <button type="button" class="filter-chip active" data-value="Central" aria-pressed="true">Central</button>
+                <button type="button" class="filter-chip" data-value="North" aria-pressed="false">North</button>
+                <button type="button" class="filter-chip" data-value="South" aria-pressed="false">South</button>
+                <button type="button" class="filter-chip" data-value="East" aria-pressed="false">East</button>
+                <button type="button" class="filter-chip" data-value="West" aria-pressed="false">West</button>
+                <button type="button" class="filter-chip" data-value="Anywhere" aria-pressed="false">Anywhere</button>
+              </div>
+            </div>
+
+            <!-- Interests (Expanded Multi-Select) -->
+            <div class="field-group">
+              <div class="label-row">
+                <label class="field-label">Interests</label>
+                <span class="field-hint">Pick 1 or more</span>
+              </div>
+              <div class="chip-row" id="interest-options" role="group" aria-label="Interests">
+                <button type="button" class="filter-chip chip-lime-mode multi active" data-value="Nature" aria-pressed="true">🌱 Nature</button>
+                <button type="button" class="filter-chip chip-lime-mode multi active" data-value="Food" aria-pressed="true">🍜 Food</button>
+                <button type="button" class="filter-chip chip-lime-mode multi" data-value="Art" aria-pressed="false">🎨 Art</button>
+                <button type="button" class="filter-chip chip-lime-mode multi" data-value="Fitness" aria-pressed="false">🏃 Fitness</button>
+                <button type="button" class="filter-chip chip-lime-mode multi" data-value="Learning" aria-pressed="false">📚 Learning</button>
+                <button type="button" class="filter-chip chip-lime-mode multi" data-value="Social" aria-pressed="false">☕ Social</button>
+                <button type="button" class="filter-chip chip-lime-mode multi" data-value="Photography" aria-pressed="false">📷 Photo</button>
+                <button type="button" class="filter-chip chip-lime-mode multi" data-value="Mindfulness" aria-pressed="false">🧘 Calm</button>
+              </div>
+            </div>
+
+            <!-- Vibe / Pace (with No preference default) -->
+            <div class="field-group">
+              <label class="field-label">Vibe &amp; Pace</label>
+              <div class="chip-row" id="vibe-options" role="radiogroup" aria-label="Vibe and pace">
+                <button type="button" class="filter-chip active" data-value="" aria-pressed="true">No preference</button>
+                <button type="button" class="filter-chip" data-value="Chill & Slow" aria-pressed="false">Chill &amp; Slow</button>
+                <button type="button" class="filter-chip" data-value="Active & Energising" aria-pressed="false">Energising</button>
+                <button type="button" class="filter-chip" data-value="Creative & Inspiring" aria-pressed="false">Creative</button>
+                <button type="button" class="filter-chip" data-value="Hidden Local Gems" aria-pressed="false">Hidden Gems</button>
+              </div>
+            </div>
+
+            <!-- Company & Setting Split -->
+            <div class="split-fields">
+              <div class="field-group compact">
+                <label class="field-label">Going With</label>
+                <div class="chip-row" id="company-options" role="radiogroup" aria-label="Going with">
+                  <button type="button" class="filter-chip active" data-value="Solo" aria-pressed="true">Solo</button>
+                  <button type="button" class="filter-chip" data-value="With a Friend" aria-pressed="false">Friend</button>
+                  <button type="button" class="filter-chip" data-value="Small Group" aria-pressed="false">Group</button>
+                </div>
+              </div>
+
+              <div class="field-group compact">
+                <label class="field-label">Weather / Setting</label>
+                <div class="chip-row" id="setting-options" role="radiogroup" aria-label="Setting preference">
+                  <button type="button" class="filter-chip active" data-value="Either indoor or outdoor" aria-pressed="true">Either</button>
+                  <button type="button" class="filter-chip" data-value="Outdoors in fresh air" aria-pressed="false">Outdoors</button>
+                  <button type="button" class="filter-chip" data-value="Rain-friendly indoors" aria-pressed="false">Rain-Safe</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-error" id="form-error" role="alert" hidden></div>
+
+            <button type="submit" class="primary-cta" id="submit-btn">
+              <span class="cta-dot" aria-hidden="true">✦</span>
+              <span class="btn-label">Suggest 3 Offline Activities</span>
+            </button>
+          </form>
+
+          <!-- Loading Card -->
+          <section class="surface-card loading-card" id="loading-card" aria-live="polite" hidden>
+            <div class="loader-ring" aria-hidden="true"></div>
+            <h3>Curating your offline reset…</h3>
+            <p>Scanning real Singapore spots that fit your pace, area, and budget.</p>
+          </section>
+
+          <!-- Suggested Activities Section -->
+          <section class="results-section" id="results-section" aria-labelledby="results-heading" hidden>
+            <div class="offline-fallback-banner" id="offline-fallback-banner" hidden>
+              <div>
+                <strong>Offline Singapore Picks</strong>
+                <span id="offline-fallback-reason">Showing curated local ideas while offline.</span>
+              </div>
+              <button type="button" class="retry-ai-btn" id="retry-ai-btn">Retry Gemini 4</button>
+            </div>
+            <div class="results-header">
+              <div>
+                <span class="bento-label" id="results-kicker">Ready Offline</span>
+                <h2 id="results-heading">3 Picks for Right Now</h2>
+              </div>
+              <span class="results-tag" id="results-meta-tag">Singapore</span>
+            </div>
+            <div class="activities-stack" id="activities-list"></div>
+          </section>
+        </div>
+
+        <!-- TAB 2: SOCIAL VIEW -->
+        <div id="view-social" class="tab-view" hidden>
+          <!-- Challenge a Friend Card -->
+          <section class="surface-card social-card" aria-labelledby="challenge-heading">
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Accountability</span>
+                <h2 id="challenge-heading">Challenge a Friend</h2>
+              </div>
+              <span class="results-tag">+25 XP</span>
+            </div>
+
+            <form class="challenge-form" id="challenge-form">
+              <div class="input-stack">
+                <input
+                  type="text"
+                  id="challenge-sender"
+                  class="capsule-input"
+                  placeholder="Your name (e.g. Pooja)"
+                  maxlength="32"
+                  aria-label="Your name"
+                />
+                <input
+                  type="text"
+                  id="challenge-friend"
+                  class="capsule-input"
+                  placeholder="Friend's name (e.g. Maya)"
+                  maxlength="32"
+                  required
+                  aria-label="Friend's name"
+                />
+                <input
+                  type="text"
+                  id="challenge-activity"
+                  class="capsule-input"
+                  placeholder="Activity challenge (e.g. MacRitchie sunset walk)"
+                  maxlength="90"
+                  required
+                  aria-label="Activity challenge"
+                />
+              </div>
+
+              <div class="chip-row challenge-window-row" id="challenge-window-options" role="radiogroup" aria-label="Challenge timeframe">
+                <button type="button" class="filter-chip active" data-value="Today" aria-pressed="true">Today</button>
+                <button type="button" class="filter-chip" data-value="48 Hours" aria-pressed="false">48 Hours</button>
+                <button type="button" class="filter-chip" data-value="This Week" aria-pressed="false">This Week</button>
+              </div>
+
+              <button type="submit" class="primary-cta">
+                <span class="cta-dot" aria-hidden="true">⚡</span>
+                <span>Create &amp; Share Invite Link</span>
+              </button>
+            </form>
+          </section>
+
+          <!-- Active Friend Challenges -->
+          <section class="surface-card social-card" aria-labelledby="active-challenges-heading">
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Live Challenges</span>
+                <h2 id="active-challenges-heading">Friend Duels</h2>
+              </div>
+              <button type="button" class="secondary-pill-btn" id="share-weekly-btn">Share Recap ↗</button>
+            </div>
+            <ul class="challenge-list" id="challenge-list"></ul>
+            <p class="empty-log-state" id="empty-challenges-state">
+              No active challenges yet — send a friend an invite above to start a duel!
+            </p>
+          </section>
+
+          <!-- Singapore Offline Squad Board -->
+          <section class="surface-card social-card" aria-labelledby="squad-heading">
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Your Circle</span>
+                <h2 id="squad-heading">Weekly Squad</h2>
+              </div>
+              <span class="ai-badge">Real XP</span>
+            </div>
+            <ul class="squad-list" id="squad-list"></ul>
+            <p class="empty-log-state" id="empty-squad-note" hidden>
+              Challenge a friend above — they’ll join your real squad board here!
+            </p>
+          </section>
+        </div>
+
+        <!-- TAB 3: PROGRESS & SETTINGS VIEW -->
+        <div id="view-progress" class="tab-view" hidden>
+          <!-- Activity Check-In Log -->
+          <section class="surface-card progress-log-card" aria-labelledby="log-heading">
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Weekly Log</span>
+                <h2 id="log-heading">Offline Check-Ins</h2>
+              </div>
+              <div class="filter-pills" id="log-filter-pills" role="tablist" aria-label="Filter tracked activities">
+                <button type="button" class="mini-tab active" data-filter="all" aria-selected="true">All</button>
+                <button type="button" class="mini-tab" data-filter="todo" aria-selected="false">To Do</button>
+                <button type="button" class="mini-tab" data-filter="done" aria-selected="false">Done</button>
+              </div>
+            </div>
+
+            <form class="quick-log-form" id="quick-log-form">
               <input
-                type="number"
-                id="budget-input"
-                name="budget"
-                min="0"
-                max="1000"
-                step="1"
-                inputmode="decimal"
-                value="15"
-                placeholder="15"
-                required
+                type="text"
+                id="quick-log-input"
+                placeholder="Log a quick offline break (e.g. Sunset walk)…"
+                maxlength="80"
+                aria-label="Log a custom offline activity"
               />
+              <button type="submit" class="quick-log-btn" aria-label="Add completed activity">+ Log</button>
+            </form>
+
+            <ul class="tracker-list" id="tracker-list" aria-label="Tracked offline activities this week"></ul>
+            <p class="empty-log-state" id="empty-log-state">
+              No activities logged yet this week. Discover ideas or log an offline win above!
+            </p>
+          </section>
+
+          <!-- Daily Goal Push Notifications Panel -->
+          <section class="surface-card settings-card" aria-labelledby="notif-heading">
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Push Alerts</span>
+                <h2 id="notif-heading">Daily Goal Reminders</h2>
+              </div>
+              <div class="goal-stepper" aria-label="Adjust daily goal">
+                <button type="button" class="step-btn" id="daily-dec" aria-label="Decrease daily goal">−</button>
+                <span class="step-value" id="daily-goal-value">1</span>
+                <button type="button" class="step-btn" id="daily-inc" aria-label="Increase daily goal">+</button>
+              </div>
             </div>
-            <div class="quick-budget-row" aria-label="Quick budget presets">
-              <button type="button" class="mini-pill" data-budget="0">Free ($0)</button>
-              <button type="button" class="mini-pill active" data-budget="15">$15</button>
-              <button type="button" class="mini-pill" data-budget="30">$30</button>
-              <button type="button" class="mini-pill" data-budget="60">$60</button>
+            <p class="settings-copy" id="notif-status-copy">
+              Get a push notification the moment you hit your daily offline goal (plus evening wind-down nudges).
+            </p>
+            <div class="settings-actions">
+              <button type="button" class="done-btn" id="enable-notif-btn">Enable Push Notifications</button>
+              <button type="button" class="save-btn" id="test-notif-btn">Test Alert</button>
             </div>
-          </div>
+          </section>
 
-          <!-- Part of Singapore -->
-          <div class="field-group">
-            <label class="field-label">Which part of Singapore are you in?</label>
-            <div class="pill-grid" id="region-options" role="radiogroup" aria-label="Part of Singapore">
-              <button type="button" class="choice-pill active" data-value="Central" aria-pressed="true">Central</button>
-              <button type="button" class="choice-pill" data-value="North" aria-pressed="false">North</button>
-              <button type="button" class="choice-pill" data-value="South" aria-pressed="false">South</button>
-              <button type="button" class="choice-pill" data-value="East" aria-pressed="false">East</button>
-              <button type="button" class="choice-pill" data-value="West" aria-pressed="false">West</button>
+          <!-- Offline Data Synchronization Panel -->
+          <section class="surface-card settings-card" aria-labelledby="sync-heading">
+            <div class="section-head">
+              <div>
+                <span class="bento-label">Cross-Session &amp; Offline</span>
+                <h2 id="sync-heading">Offline Data Sync</h2>
+              </div>
+              <span class="results-tag" id="sync-badge-detail">Auto-Sync On</span>
             </div>
-          </div>
-
-          <!-- Interests -->
-          <div class="field-group">
-            <div class="label-row">
-              <label class="field-label">Interests</label>
-              <span class="field-hint">Pick one or more</span>
+            <p class="settings-copy">
+              Changes save offline automatically and sync when you're back online. Use your Sync Code to carry progress across sessions or devices:
+            </p>
+            <div class="sync-code-box">
+              <div>
+                <span class="bento-label">Your Sync Code</span>
+                <strong class="sync-code-value" id="sync-code-display">------</strong>
+              </div>
+              <div class="sync-code-btns">
+                <button type="button" class="save-btn" id="copy-sync-btn">Copy</button>
+                <button type="button" class="done-btn compact-btn" id="sync-now-btn">Sync Now</button>
+              </div>
             </div>
-            <div class="pill-grid interests-grid" id="interest-options" role="group" aria-label="Interests">
-              <button type="button" class="choice-pill multi active" data-value="Nature" aria-pressed="true">🌱 Nature</button>
-              <button type="button" class="choice-pill multi active" data-value="Food" aria-pressed="true">🍜 Food</button>
-              <button type="button" class="choice-pill multi" data-value="Art" aria-pressed="false">🎨 Art</button>
-              <button type="button" class="choice-pill multi" data-value="Fitness" aria-pressed="false">🏃 Fitness</button>
-              <button type="button" class="choice-pill multi" data-value="Learning" aria-pressed="false">📚 Learning</button>
-              <button type="button" class="choice-pill multi" data-value="Social" aria-pressed="false">☕ Social</button>
-            </div>
-          </div>
-
-          <div class="form-error" id="form-error" role="alert" hidden></div>
-
-          <button type="submit" class="primary-btn" id="submit-btn">
-            <span class="btn-label">Suggest Offline Activities</span>
-          </button>
-        </form>
-
-        <!-- Loading State -->
-        <section class="card loading-card" id="loading-card" aria-live="polite" hidden>
-          <div class="breathing-orb" aria-hidden="true"></div>
-          <h3>Taking a slow breath…</h3>
-          <p>Finding 3 calm, screen-free spots around Singapore tailored to you.</p>
-        </section>
-
-        <!-- Suggested Activities Section -->
-        <section class="results-section" id="results-section" aria-labelledby="results-heading" hidden>
-          <div class="results-header">
-            <span class="eyebrow">Tailored for You</span>
-            <h2 id="results-heading">3 Ways to Touch Grass Today</h2>
-          </div>
-          <div class="activities-stack" id="activities-list"></div>
-        </section>
+            <form class="sync-join-form" id="sync-join-form">
+              <input
+                type="text"
+                id="sync-join-input"
+                class="capsule-input"
+                placeholder="Paste Sync Code from another session…"
+                maxlength="32"
+                aria-label="Enter sync code from another session"
+              />
+              <button type="submit" class="quick-log-btn">Restore</button>
+            </form>
+          </section>
+        </div>
       </main>
-
-      <footer class="app-footer">
-        <p>Made for slower afternoons in Singapore · Put your screen on Do Not Disturb 🌿</p>
-      </footer>
     </div>
+
+    <!-- Floating Pill Bottom Navigation Bar -->
+    <nav class="floating-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-pill active" data-tab="discover" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">✦</span>
+        <span>Discover</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="social">
+        <span class="nav-icon" aria-hidden="true">⚡</span>
+        <span>Social</span>
+        <span class="nav-badge" id="nav-social-badge" hidden>0</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="progress">
+        <span class="nav-icon" aria-hidden="true">◎</span>
+        <span>Progress</span>
+        <span class="nav-badge" id="nav-progress-badge" hidden>0</span>
+      </button>
+    </nav>
+
+    <!-- Share Highlight Modal -->
+    <div class="modal-backdrop" id="share-modal" hidden role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+      <div class="modal-sheet">
+        <div class="modal-top">
+          <h3 id="share-modal-title">Share Highlight</h3>
+          <button type="button" class="icon-btn small-icon" id="close-share-modal" aria-label="Close share dialog">×</button>
+        </div>
+
+        <div class="highlight-preview" id="highlight-preview">
+          <span class="highlight-kicker">TOUCH GRASS · SINGAPORE</span>
+          <h4 id="highlight-title">Activity Highlight</h4>
+          <p id="highlight-sub">Swapped screen scrolling for real life.</p>
+          <div class="highlight-stats">
+            <div class="h-stat">
+              <strong id="highlight-streak">0d</strong>
+              <span>Streak</span>
+            </div>
+            <div class="h-stat">
+              <strong id="highlight-week">0</strong>
+              <span>This Week</span>
+            </div>
+            <div class="h-stat">
+              <strong id="highlight-xp">0 XP</strong>
+              <span>Total XP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="primary-cta" id="native-share-btn">
+            <span class="cta-dot" aria-hidden="true">↗</span>
+            <span>Share Highlight</span>
+          </button>
+          <div class="modal-secondary-row">
+            <button type="button" class="save-btn full-btn" id="copy-highlight-btn">Copy Caption</button>
+            <button type="button" class="save-btn full-btn" id="download-highlight-btn">Download Card PNG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calm Floating Toast -->
+    <div class="app-toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
     <script src="/app.js" defer></script>
   </body>

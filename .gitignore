@@ -13,3 +13,6 @@ __pycache__/
 # OS & logs
 .DS_Store
 npm-debug.log*
+
+# Local offline sync store
+data/

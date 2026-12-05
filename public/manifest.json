@@ -1,0 +1,9 @@
+{
+  "name": "Touch Grass — Singapore Offline Mode",
+  "short_name": "Touch Grass",
+  "description": "Swap scrolling for restorative offline activities in Singapore with Gemini 4.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#121316"
+}

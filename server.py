@@ -1,6 +1,10 @@
 import json
 import os
+import re
+import secrets
+import time
 import warnings
+from collections import defaultdict, deque
 from pathlib import Path
 
 warnings.filterwarnings("ignore", message="urllib3 v2 only supports OpenSSL")
@@ -10,15 +14,69 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 
 BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+DATA_DIR.mkdir(exist_ok=True)
+CHALLENGES_FILE = DATA_DIR / "challenges.json"
 load_dotenv(BASE_DIR / ".env")
 
+SYNC_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,32}$")
+CHALLENGE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,24}$")
+
 app = Flask(__name__, static_folder="public", static_url_path="")
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024  # 256 KB max request body
 
 GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 DEFAULT_MODEL = "gemini-4-hydrogen"
 
-VALID_REGIONS = {"North", "South", "East", "West", "Central"}
-VALID_INTERESTS = {"Food", "Art", "Nature", "Fitness", "Learning", "Social"}
+VALID_REGIONS = {"North", "South", "East", "West", "Central", "Anywhere"}
+VALID_INTERESTS = {
+    "Food",
+    "Art",
+    "Nature",
+    "Fitness",
+    "Learning",
+    "Social",
+    "Photography",
+    "Mindfulness",
+}
+
+# Lightweight in-memory sliding-window rate limiter per IP + bucket
+_RATE_BUCKETS = defaultdict(deque)
+
+
+def is_rate_limited(bucket: str, limit: int, window_seconds: int = 60) -> bool:
+    ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "local")
+    key = f"{bucket}:{ip}"
+    now = time.monotonic()
+    q = _RATE_BUCKETS[key]
+    while q and now - q[0] > window_seconds:
+        q.popleft()
+    if len(q) >= limit:
+        return True
+    q.append(now)
+    return False
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self'; "
+        "manifest-src 'self'; "
+        "worker-src 'self'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'none';"
+    )
+    return response
+
 
 ACTIVITIES_SCHEMA = {
     "type": "object",
@@ -80,6 +138,62 @@ def index():
     return send_from_directory(app.static_folder, "index.html")
 
 
+@app.route("/c/<challenge_id>")
+def challenge_landing(challenge_id):
+    return send_from_directory(app.static_folder, "index.html")
+
+
+def _load_challenges() -> dict:
+    if not CHALLENGES_FILE.exists():
+        return {}
+    try:
+        return json.loads(CHALLENGES_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@app.route("/api/challenges", methods=["POST"])
+def create_challenge():
+    if is_rate_limited("challenges", limit=20, window_seconds=60):
+        return jsonify({"error": "Too many challenge requests. Please wait a minute and try again."}), 429
+
+    payload = request.get_json(silent=True) or {}
+    sender = str(payload.get("from", "A friend")).strip()[:32] or "A friend"
+    friend = str(payload.get("friend", "You")).strip()[:32] or "You"
+    activity = str(payload.get("activity", "")).strip()[:90]
+    window = str(payload.get("window", "Today")).strip()[:24] or "Today"
+
+    if not activity:
+        return jsonify({"error": "Activity is required."}), 400
+
+    challenges = _load_challenges()
+    cid = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8]
+    challenges[cid] = {
+        "id": cid,
+        "from": sender,
+        "friend": friend,
+        "activity": activity,
+        "window": window,
+    }
+    try:
+        CHALLENGES_FILE.write_text(json.dumps(challenges), encoding="utf-8")
+    except OSError:
+        return jsonify({"error": "Could not save challenge."}), 500
+
+    return jsonify({"id": cid, "path": f"/c/{cid}", "challenge": challenges[cid]})
+
+
+@app.route("/api/challenges/<challenge_id>", methods=["GET"])
+def get_challenge(challenge_id):
+    if not CHALLENGE_ID_RE.match(challenge_id):
+        return jsonify({"error": "Invalid challenge ID."}), 400
+    challenges = _load_challenges()
+    item = challenges.get(challenge_id)
+    if not item:
+        return jsonify({"found": False, "challenge": None}), 404
+    return jsonify({"found": True, "challenge": item})
+
+
 @app.route("/api/health")
 def health():
     load_dotenv(BASE_DIR / ".env", override=True)
@@ -88,8 +202,47 @@ def health():
     return jsonify({"status": "ok", "api_key_configured": has_key})
 
 
+@app.route("/api/sync/<sync_id>", methods=["GET", "POST"])
+def sync_state(sync_id):
+    if is_rate_limited("sync", limit=60, window_seconds=60):
+        return jsonify({"error": "Too many sync requests. Please wait a moment."}), 429
+
+    if not SYNC_ID_RE.match(sync_id):
+        return jsonify({"error": "Invalid sync code format."}), 400
+
+    store_path = (DATA_DIR / f"{sync_id}.json").resolve()
+    if store_path.parent != DATA_DIR.resolve():
+        return jsonify({"error": "Invalid sync path."}), 400
+
+    if request.method == "GET":
+        if not store_path.exists():
+            return jsonify({"found": False, "state": None})
+        try:
+            saved = json.loads(store_path.read_text(encoding="utf-8"))
+            return jsonify({"found": True, "state": saved})
+        except (OSError, ValueError):
+            return jsonify({"error": "Could not read synced data."}), 500
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get("state"), dict):
+        return jsonify({"error": "Missing state object."}), 400
+
+    state_obj = payload["state"]
+    try:
+        serialized = json.dumps(state_obj)
+        if len(serialized) > 150_000:
+            return jsonify({"error": "Sync payload too large."}), 413
+        store_path.write_text(serialized, encoding="utf-8")
+        return jsonify({"status": "synced", "syncId": sync_id, "updatedAt": state_obj.get("updatedAt")})
+    except OSError:
+        return jsonify({"error": "Could not persist synced state."}), 500
+
+
 @app.route("/api/activities", methods=["POST"])
 def suggest_activities():
+    if is_rate_limited("activities", limit=15, window_seconds=60):
+        return jsonify({"error": "Slow down a little — please wait a minute before generating more ideas."}), 429
+
     # Reload .env so adding GEMINI_API_KEY works immediately without restarting
     load_dotenv(BASE_DIR / ".env", override=True)
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -100,8 +253,8 @@ def suggest_activities():
             jsonify(
                 {
                     "error": (
-                        "GEMINI_API_KEY is not set yet. Add your key to the .env file "
-                        "(GEMINI_API_KEY=...) and try again."
+                        "GEMINI_API_KEY is not configured on the server yet. "
+                        "Add your key to .env and try again."
                     )
                 }
             ),
@@ -109,10 +262,13 @@ def suggest_activities():
         )
 
     data = request.get_json(silent=True) or {}
-    free_time = str(data.get("freeTime", "")).strip()
+    free_time = str(data.get("freeTime", "")).strip()[:40]
     region = str(data.get("region", "")).strip()
     raw_budget = data.get("budget", "")
     raw_interests = data.get("interests", [])
+    vibe = str(data.get("vibe", "")).strip()[:60]
+    company = str(data.get("company", "")).strip()[:40]
+    setting = str(data.get("setting", "")).strip()[:50]
 
     if not free_time:
         return jsonify({"error": "Please choose how much free time you have."}), 400
@@ -135,14 +291,25 @@ def suggest_activities():
         return jsonify({"error": "Please pick at least one interest."}), 400
 
     budget_display = "Free ($0 SGD)" if budget == 0 else f"Up to ${budget:g} SGD"
+    area_text = "anywhere in Singapore" if region == "Anywhere" else f"{region} Singapore"
+    extra_lines = []
+    if vibe:
+        extra_lines.append(f"- Desired vibe/pace: {vibe}")
+    if company:
+        extra_lines.append(f"- Doing it with: {company}")
+    if setting:
+        extra_lines.append(f"- Setting preference: {setting}")
+    extra_block = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
+
     user_prompt = (
         f"Suggest 3 offline, screen-free activities in Singapore for someone with:\n"
         f"- Free time: {free_time}\n"
         f"- Budget: {budget_display}\n"
-        f"- Area of Singapore: {region}\n"
-        f"- Interests: {', '.join(interests)}\n\n"
+        f"- Area of Singapore: {area_text}\n"
+        f"- Interests: {', '.join(interests)}"
+        f"{extra_block}\n\n"
         f"Make sure all 3 activities fit comfortably within {free_time} and {budget_display}, "
-        f"are genuinely in {region} Singapore, and feel refreshing and doable right away."
+        f"match {area_text}, and feel refreshing and doable right away."
     )
 
     payload = {
@@ -169,23 +336,22 @@ def suggest_activities():
                 "Api-Revision": "2026-05-20",
             },
             json=payload,
-            timeout=45,
+            timeout=30,
         )
     except requests.RequestException:
         return (
-            jsonify({"error": "Couldn't reach the Gemini API. Please check your internet connection and try again."}),
+            jsonify({"error": "Couldn't reach Gemini right now. Showing offline Singapore picks instead."}),
             502,
         )
 
+    if resp.status_code == 429:
+        return jsonify({"error": "Gemini API quota is busy right now. Please try again shortly."}), 429
+
     if resp.status_code != 200:
-        try:
-            err_body = resp.json()
-            err_msg = err_body.get("error", {}).get("message") or resp.text
-        except ValueError:
-            err_msg = resp.text
+        # Sanitize upstream API errors so internal payloads are never leaked to clients
         return (
-            jsonify({"error": f"Gemini API error ({resp.status_code}): {err_msg}"}),
-            502 if resp.status_code >= 500 else 400,
+            jsonify({"error": "Gemini couldn't generate suggestions right now. Please retry in a moment."}),
+            502,
         )
 
     try:
@@ -207,7 +373,7 @@ def suggest_activities():
         return jsonify({"activities": cleaned, "model": model})
     except (ValueError, KeyError, TypeError):
         return (
-            jsonify({"error": "Received an unexpected response format from Gemini. Please try again."}),
+            jsonify({"error": "Received an unexpected response format. Please retry."}),
             502,
         )
 
